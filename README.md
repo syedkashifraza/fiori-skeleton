@@ -23,7 +23,7 @@ The role switch in the shell bar (mock only) toggles between the test users
 | --- | --- | --- |
 | `#/` | Home: out today, my upcoming leave, pending approvals | All |
 | `#/calendar` | Team calendar (PlanningCalendar), subgroup filter, holidays and critical periods | All |
-| `#/availability/{date}` | Daily availability, 14-day risk strip, subgroup coverage cards | All |
+| `#/availability/{date}` | Daily availability: month calendar with risk days, day highlights, subgroup tabs filtering who is in or out | All |
 | `#/myLeaves`, `#/myLeaves/{id}` | My requests, allowance, new request dialog; request detail with submit / cancel | All |
 | `#/approvals/{id}` | Approval inbox (list + detail): rule hits, who else is out, coverage, approve / reject | Manager |
 | `#/team` | Members and subgroups, add / edit dialogs | Manager |

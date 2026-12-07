@@ -2,75 +2,94 @@
   controllerName="com.team.leavetracker.controller.Availability"
   xmlns:mvc="sap.ui.core.mvc"
   xmlns:core="sap.ui.core"
-  xmlns:f="sap.f"
-  xmlns:card="sap.f.cards"
+  xmlns:u="sap.ui.unified"
   xmlns:l="sap.ui.layout"
   xmlns="sap.m">
   <Page id="availabilityPage" title="{i18n>availability.title}" busy="{av>/busy}">
-    <subHeader>
-      <OverflowToolbar>
-        <Button icon="sap-icon://navigation-left-arrow" tooltip="{i18n>availability.prevDay}" press=".onPrevDay"/>
-        <DatePicker id="datePicker" value="{av>/date}" valueFormat="yyyy-MM-dd" displayFormat="long"
-          width="14rem" change=".onDateChange"/>
-        <Button icon="sap-icon://navigation-right-arrow" tooltip="{i18n>availability.nextDay}" press=".onNextDay"/>
-        <Button text="{i18n>availability.today}" press=".onToday"/>
-        <ToolbarSpacer/>
-        <Text text="{av>/summary}"/>
-      </OverflowToolbar>
-    </subHeader>
+    <headerContent>
+      <Button text="{i18n>availability.today}" press=".onToday"/>
+    </headerContent>
     <content>
       <VBox class="sapUiSmallMargin">
-        <!-- 14-day risk strip -->
-        <Title text="{i18n>availability.next14}" titleStyle="H5"/>
-        <HBox items="{av>/strip}" wrap="Wrap" class="sapUiTinyMarginTop">
-          <GenericTag
-            text="{av>label}"
-            status="{av>state}"
-            design="{= ${av>state} === 'None' ? 'StatusIconHidden' : 'Full' }"
-            press=".onStripPress"
-            tooltip="{av>tooltip}"
-            class="sapUiTinyMarginEnd sapUiTinyMarginBottom">
-            <customData>
-              <core:CustomData key="date" value="{av>date}"/>
-            </customData>
-          </GenericTag>
-        </HBox>
+        <!-- Top half: month calendar with risk days marked (left), highlights of the selected day (right) -->
+        <l:Grid defaultSpan="XL4 L5 M6 S12" hSpacing="1" vSpacing="0">
+          <VBox>
+            <u:Calendar id="calendar" width="100%" firstDayOfWeek="1" showWeekNumbers="false" legend="legend"
+              select=".onCalendarSelect" startDateChange=".onCalendarStartDateChange"
+              specialDates="{path: 'av>/specialDates', templateShareable: false}">
+              <u:specialDates>
+                <u:DateTypeRange startDate="{av>date}" type="{av>type}" color="{av>color}" tooltip="{av>tooltip}"/>
+              </u:specialDates>
+            </u:Calendar>
+            <u:CalendarLegend id="legend" standardItems="Today,Selected,NonWorkingDay"
+              items="{path: 'av>/legend', templateShareable: false}">
+              <u:items>
+                <u:CalendarLegendItem type="{av>type}" color="{av>color}" text="{av>text}"/>
+              </u:items>
+            </u:CalendarLegend>
+          </VBox>
 
-        <MessageStrip
-          text="{av>/nonWorkingText}"
-          visible="{= !${av>/working} }"
-          type="Information"
-          showIcon="true"
-          class="sapUiSmallMarginTop"/>
+          <Panel headerText="{av>/dateText}" class="sapUiNoContentPadding">
+            <layoutData>
+              <l:GridData span="XL8 L7 M6 S12"/>
+            </layoutData>
+            <VBox class="sapUiSmallMargin">
+              <!-- Shown only on days inside a critical period -->
+              <MessageStrip text="{av>/periodText}" type="Warning" showIcon="true" customIcon="sap-icon://lateness"
+                visible="{= !!${av>/periodText} }" class="sapUiSmallMarginBottom"/>
 
-        <!-- Subgroup coverage cards -->
-        <Title text="{i18n>availability.coverage}" titleStyle="H5" class="sapUiSmallMarginTop"/>
-        <HBox items="{av>/coverage}" wrap="Wrap" class="sapUiTinyMarginTop">
-          <f:Card width="17rem" class="sapUiTinyMarginEnd sapUiTinyMarginBottom">
-            <f:header>
-              <card:Header title="{av>name}" subtitle="{av>subtitle}" iconSrc="sap-icon://group"/>
-            </f:header>
-            <f:content>
-              <VBox class="sapUiSmallMargin">
-                <ObjectStatus text="{av>statusText}" state="{av>state}" icon="{av>icon}"/>
-                <ProgressIndicator percentValue="{av>percent}" displayValue="{av>ratio}" state="{av>state}"
-                  showValue="true" class="sapUiTinyMarginTop"/>
+              <Title text="{av>/headline}" titleStyle="H2" visible="{av>/working}"/>
+              <ObjectStatus text="{av>/issueText}" state="{av>/issueState}" icon="{av>/issueIcon}"
+                visible="{av>/working}" class="sapUiSmallMarginTop"/>
+              <!-- Members see a count; managers get the list of pending requests below -->
+              <ObjectStatus text="{av>/pendingText}" state="Warning" icon="sap-icon://pending"
+                visible="{= ${av>/working} &amp;&amp; !!${av>/pendingText} &amp;&amp; !${user>/isManager} }"
+                class="sapUiTinyMarginTop"/>
+              <Text text="{av>/nonWorkingText}" visible="{= !${av>/working} }"/>
+
+              <!-- Comings and goings: the next day on which someone leaves or comes back -->
+              <Label text="{av>/changeLabel}" design="Bold" class="sapUiMediumMarginTop"/>
+              <Text text="{av>/backText}" visible="{= !!${av>/backText} }" class="sapUiTinyMarginTop"/>
+              <Text text="{av>/outText}" visible="{= !!${av>/outText} }" class="sapUiTinyMarginTop"/>
+
+              <!-- Pending decisions touching this day, managers only, at most three -->
+              <VBox visible="{= ${user>/isManager} &amp;&amp; ${av>/pending}.length > 0 }" class="sapUiMediumMarginTop">
+                <Label text="{av>/pendingLabel}" design="Bold"/>
+                <VBox items="{path: 'av>/pending', templateShareable: false}">
+                  <Link text="{av>text}" press=".onPendingPress" class="sapUiTinyMarginTop">
+                    <customData>
+                      <core:CustomData key="id" value="{av>id}"/>
+                    </customData>
+                  </Link>
+                </VBox>
+                <Link text="{av>/pendingMore}" visible="{= !!${av>/pendingMore} }" press=".onAllPendingPress"
+                  class="sapUiTinyMarginTop"/>
               </VBox>
-            </f:content>
-          </f:Card>
-        </HBox>
-
-        <!-- Available / Out lists -->
-        <l:Grid defaultSpan="XL6 L6 M6 S12" class="sapUiSmallMarginTop" hSpacing="0">
-          <List headerText="{av>/availableHeader}" items="{av>/available}" noDataText="{i18n>availability.nobodyIn}">
-            <StandardListItem title="{av>name}" icon="sap-icon://employee" info="{av>info}" infoState="{av>infoState}"/>
-          </List>
-          <List headerText="{av>/absentHeader}" items="{av>/absent}" noDataText="{i18n>availability.nobodyOut}"
-            class="sapUiSmallMarginBeginOnly">
-            <StandardListItem title="{av>name}" description="{av>type}" icon="sap-icon://offsite-work"
-              info="{av>info}" infoState="{av>infoState}"/>
-          </List>
+            </VBox>
+          </Panel>
         </l:Grid>
+
+        <!-- Bottom half: who is in on the selected day, filtered by subgroup -->
+        <Title text="{av>/tabsTitle}" titleStyle="H5" class="sapUiMediumMarginTop"/>
+        <IconTabBar id="groupTabs" selectedKey="{av>/tab}" select=".onTabSelect" expandable="false"
+          headerMode="Inline" class="sapUiNoContentPadding"
+          items="{path: 'av>/tabs', templateShareable: false}">
+          <items>
+            <IconTabFilter key="{av>key}" text="{av>name}" count="{av>count}" icon="sap-icon://group"
+              iconColor="{av>iconColor}" tooltip="{av>tooltip}"/>
+          </items>
+          <content>
+            <l:Grid defaultSpan="XL6 L6 M6 S12" hSpacing="1" class="sapUiSmallMarginTop">
+              <List headerText="{av>/availableHeader}" items="{av>/available}" noDataText="{av>/availableNoData}">
+                <StandardListItem title="{av>name}" icon="sap-icon://employee" info="{av>info}" infoState="{av>infoState}"/>
+              </List>
+              <List headerText="{av>/absentHeader}" items="{av>/absent}" noDataText="{i18n>availability.nobodyOut}">
+                <StandardListItem title="{av>name}" description="{av>type}" icon="sap-icon://offsite-work"
+                  info="{av>info}" infoState="{av>infoState}"/>
+              </List>
+            </l:Grid>
+          </content>
+        </IconTabBar>
       </VBox>
     </content>
   </Page>
